@@ -8,6 +8,26 @@
 import CoreData
 import Foundation
 
+enum SongbookError: LocalizedError {
+    case failedToCreate
+    case failedToUpdate
+    case failedToDelete
+    case songNotFound
+
+    var errorDescription: String? {
+        switch self {
+            case .failedToCreate:
+                return "Failed to create song"
+            case .failedToUpdate:
+                return "Failed to update song"
+            case .failedToDelete:
+                return "Failed to delete song"
+            case .songNotFound:
+                return "Song not found"
+        }
+    }
+}
+
 final class SongbookManager {
     private let coreDataManager: CoreDataManager
     private let apiService: APIService
@@ -52,7 +72,8 @@ final class SongbookManager {
 
     // MARK: - Create Song
 
-    func createSong(title: String, artist: String, lyrics: String) -> Song? {
+    @discardableResult
+    func createSong(title: String, artist: String, lyrics: String) throws -> Song {
         let songEntity = SongEntity(context: context)
         songEntity.id = UUID()
         songEntity.title = title
@@ -65,12 +86,13 @@ final class SongbookManager {
             return Song(from: songEntity)
         } catch {
             print("Error creating song: \(error)")
-            return nil
+            throw SongbookError.failedToCreate
         }
     }
 
     /// Create song from DataModel (from API)
-    func createSong(from dataModel: SongDataModel) -> Song? {
+    @discardableResult
+    func createSong(from dataModel: SongDataModel) throws -> Song {
         let songEntity = dataModel.toEntity(context: context)
 
         do {
@@ -78,43 +100,76 @@ final class SongbookManager {
             return Song(from: songEntity)
         } catch {
             print("Error creating song from DataModel: \(error)")
-            return nil
+            throw SongbookError.failedToCreate
         }
     }
 
     // MARK: - Update Song
 
-    func updateSong(_ song: Song) {
+    func updateSong(_ song: Song) throws {
         let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
         fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
 
         do {
             let results = try context.fetch(fetchRequest)
-            if let songEntity = results.first {
-                songEntity.title = song.title
-                songEntity.artist = song.artist
-                songEntity.lyrics = song.lyrics
-                try context.save()
+            guard let songEntity = results.first else {
+                throw SongbookError.songNotFound
             }
+
+            songEntity.title = song.title
+            songEntity.artist = song.artist
+            songEntity.lyrics = song.lyrics
+            try context.save()
+        } catch let error as SongbookError {
+            throw error
         } catch {
             print("Error updating song: \(error)")
+            throw SongbookError.failedToUpdate
+        }
+    }
+
+    // MARK: - Save Song (Create or Update)
+
+    /// Save song - creates new song if existingSong is nil, otherwise updates existing song
+    @discardableResult
+    func saveSong(
+        existingSong: Song?,
+        title: String,
+        artist: String,
+        lyrics: String
+    ) throws -> Song {
+        if let existingSong = existingSong {
+            // Update existing song
+            existingSong.title = title
+            existingSong.artist = artist
+            existingSong.lyrics = lyrics
+            try updateSong(existingSong)
+            return existingSong
+        } else {
+            // Create new song
+            return try createSong(title: title, artist: artist, lyrics: lyrics)
         }
     }
 
     // MARK: - Delete Song
 
-    func deleteSong(_ song: Song) {
+    func deleteSong(_ song: Song) throws {
         let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
         fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
 
         do {
             let results = try context.fetch(fetchRequest)
-            if let songEntity = results.first {
-                context.delete(songEntity)
-                try context.save()
+            guard let songEntity = results.first else {
+                throw SongbookError.songNotFound
             }
+
+            context.delete(songEntity)
+            try context.save()
+        } catch let error as SongbookError {
+            throw error
         } catch {
             print("Error deleting song: \(error)")
+            throw SongbookError.failedToDelete
         }
     }
 
@@ -134,7 +189,7 @@ final class SongbookManager {
         let response = try JSONDecoder().decode(SongsResponse.self, from: data)
 
         for songDataModel in response.songs {
-            _ = createSong(from: songDataModel)
+            try createSong(from: songDataModel)
         }
     }
 
@@ -142,7 +197,7 @@ final class SongbookManager {
     func syncFromAPI() async throws {
         let songs = try await apiService.fetchSongs()
         for songDataModel in songs {
-            _ = createSong(from: songDataModel)
+            try createSong(from: songDataModel)
         }
     }
 

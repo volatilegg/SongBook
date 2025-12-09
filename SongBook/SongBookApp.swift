@@ -28,7 +28,7 @@ struct SongBookApp: App {
 
     var body: some Scene {
         WindowGroup {
-            SongListView()
+            MainView()
                 .environment(\.coreDataManager, coreDataManager)
                 .environment(\.apiService, apiService)
                 .environment(\.songbookManager, songbookManager)
