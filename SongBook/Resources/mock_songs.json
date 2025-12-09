@@ -1,0 +1,74 @@
+{
+  "songs": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440001",
+      "title": "Master of Puppets",
+      "artist": "Metallica",
+      "lyrics": "[Verse 1]\nExample lyrics for Master of Puppets\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-15T10:30:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440002",
+      "title": "Holy Diver",
+      "artist": "Dio",
+      "lyrics": "[Verse 1]\nExample lyrics for Holy Diver\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-16T11:00:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440003",
+      "title": "Painkiller",
+      "artist": "Judas Priest",
+      "lyrics": "[Verse 1]\nExample lyrics for Painkiller\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-17T12:15:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440004",
+      "title": "The Trooper",
+      "artist": "Iron Maiden",
+      "lyrics": "[Verse 1]\nExample lyrics for The Trooper\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-18T13:45:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440005",
+      "title": "War Pigs",
+      "artist": "Black Sabbath",
+      "lyrics": "[Verse 1]\nExample lyrics for War Pigs\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-19T14:20:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440006",
+      "title": "Raining Blood",
+      "artist": "Slayer",
+      "lyrics": "[Verse 1]\nExample lyrics for Raining Blood\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-20T15:00:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440007",
+      "title": "Cowboys from Hell",
+      "artist": "Pantera",
+      "lyrics": "[Verse 1]\nExample lyrics for Cowboys from Hell\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-21T16:30:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440008",
+      "title": "Angel of Death",
+      "artist": "Slayer",
+      "lyrics": "[Verse 1]\nExample lyrics for Angel of Death\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-22T17:00:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440009",
+      "title": "Ace of Spades",
+      "artist": "Motörhead",
+      "lyrics": "[Verse 1]\nExample lyrics for Ace of Spades\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-23T18:15:00Z"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440010",
+      "title": "Breaking the Law",
+      "artist": "Judas Priest",
+      "lyrics": "[Verse 1]\nExample lyrics for Breaking the Law\nThis is a placeholder for demonstration\n\n[Chorus]\nSample chorus content here\nFor testing purposes only",
+      "created_at": "2024-01-24T19:00:00Z"
+    }
+  ]
+}
