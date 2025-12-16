@@ -17,6 +17,7 @@ struct SongEditorView: View {
     @State private var lyrics: String
     @State private var showError = false
     @State private var errorMessage = ""
+    @State private var isSaving = false
 
     init(song: Song? = nil) {
         self.song = song
@@ -50,6 +51,7 @@ struct SongEditorView: View {
                     Button("Save") {
                         saveSong()
                     }
+                    .disabled(isSaving)
                 }
             }
             .alert("Error", isPresented: $showError) {
@@ -61,17 +63,21 @@ struct SongEditorView: View {
     }
 
     private func saveSong() {
-        do {
-            try songbookManager.saveSong(
-                existingSong: song,
-                title: title,
-                artist: artist,
-                lyrics: lyrics
-            )
-            dismiss()
-        } catch {
-            errorMessage = error.localizedDescription
-            showError = true
+        isSaving = true
+        Task {
+            do {
+                try await songbookManager.saveSong(
+                    existingSong: song,
+                    title: title,
+                    artist: artist,
+                    lyrics: lyrics
+                )
+                dismiss()
+            } catch {
+                errorMessage = error.localizedDescription
+                showError = true
+                isSaving = false
+            }
         }
     }
 }

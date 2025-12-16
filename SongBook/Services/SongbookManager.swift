@@ -73,58 +73,74 @@ final class SongbookManager {
     // MARK: - Create Song
 
     @discardableResult
-    func createSong(title: String, artist: String, lyrics: String) throws -> Song {
-        let songEntity = SongEntity(context: context)
-        songEntity.id = UUID()
-        songEntity.title = title
-        songEntity.artist = artist
-        songEntity.lyrics = lyrics
-        songEntity.createdAt = Date()
+    func createSong(title: String, artist: String, lyrics: String) async throws -> Song {
+        return try await withCheckedThrowingContinuation { continuation in
+            coreDataManager.persistentContainer.performBackgroundTask { context in
+                let songEntity = SongEntity(context: context)
+                songEntity.id = UUID()
+                songEntity.title = title
+                songEntity.artist = artist
+                songEntity.lyrics = lyrics
+                songEntity.createdAt = Date()
 
-        do {
-            try context.save()
-            return Song(from: songEntity)
-        } catch {
-            print("Error creating song: \(error)")
-            throw SongbookError.failedToCreate
+                do {
+                    try context.save()
+                    let song = Song(from: songEntity)
+                    continuation.resume(returning: song)
+                } catch {
+                    print("Error creating song: \(error)")
+                    continuation.resume(throwing: SongbookError.failedToCreate)
+                }
+            }
         }
     }
 
     /// Create song from DataModel (from API)
     @discardableResult
-    func createSong(from dataModel: SongDataModel) throws -> Song {
-        let songEntity = dataModel.toEntity(context: context)
+    func createSong(from dataModel: SongDataModel) async throws -> Song {
+        return try await withCheckedThrowingContinuation { continuation in
+            coreDataManager.persistentContainer.performBackgroundTask { context in
+                let songEntity = dataModel.toEntity(context: context)
 
-        do {
-            try context.save()
-            return Song(from: songEntity)
-        } catch {
-            print("Error creating song from DataModel: \(error)")
-            throw SongbookError.failedToCreate
+                do {
+                    try context.save()
+                    let song = Song(from: songEntity)
+                    continuation.resume(returning: song)
+                } catch {
+                    print("Error creating song from DataModel: \(error)")
+                    continuation.resume(throwing: SongbookError.failedToCreate)
+                }
+            }
         }
     }
 
     // MARK: - Update Song
 
-    func updateSong(_ song: Song) throws {
-        let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
-        fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
+    func updateSong(_ song: Song) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            coreDataManager.persistentContainer.performBackgroundTask { context in
+                let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
+                fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
 
-        do {
-            let results = try context.fetch(fetchRequest)
-            guard let songEntity = results.first else {
-                throw SongbookError.songNotFound
+                do {
+                    let results = try context.fetch(fetchRequest)
+                    guard let songEntity = results.first else {
+                        continuation.resume(throwing: SongbookError.songNotFound)
+                        return
+                    }
+
+                    songEntity.title = song.title
+                    songEntity.artist = song.artist
+                    songEntity.lyrics = song.lyrics
+                    try context.save()
+                    continuation.resume()
+                } catch let error as SongbookError {
+                    continuation.resume(throwing: error)
+                } catch {
+                    print("Error updating song: \(error)")
+                    continuation.resume(throwing: SongbookError.failedToUpdate)
+                }
             }
-
-            songEntity.title = song.title
-            songEntity.artist = song.artist
-            songEntity.lyrics = song.lyrics
-            try context.save()
-        } catch let error as SongbookError {
-            throw error
-        } catch {
-            print("Error updating song: \(error)")
-            throw SongbookError.failedToUpdate
         }
     }
 
@@ -137,17 +153,17 @@ final class SongbookManager {
         title: String,
         artist: String,
         lyrics: String
-    ) throws -> Song {
+    ) async throws -> Song {
         if let existingSong = existingSong {
             // Update existing song
             existingSong.title = title
             existingSong.artist = artist
             existingSong.lyrics = lyrics
-            try updateSong(existingSong)
+            try await updateSong(existingSong)
             return existingSong
         } else {
             // Create new song
-            return try createSong(title: title, artist: artist, lyrics: lyrics)
+            return try await createSong(title: title, artist: artist, lyrics: lyrics)
         }
     }
 
@@ -176,7 +192,7 @@ final class SongbookManager {
     // MARK: - Import from JSON
 
     /// Import songs from JSON file
-    func importSongsFromJSON(fileName: String = "mock_songs") throws {
+    func importSongsFromJSON(fileName: String = "mock_songs") async throws {
         guard let url = Bundle.main.url(forResource: fileName, withExtension: "json") else {
             throw NSError(
                 domain: "SongbookManager",
@@ -189,7 +205,7 @@ final class SongbookManager {
         let response = try JSONDecoder().decode(SongsResponse.self, from: data)
 
         for songDataModel in response.songs {
-            try createSong(from: songDataModel)
+            try await createSong(from: songDataModel)
         }
     }
 
@@ -197,7 +213,7 @@ final class SongbookManager {
     func syncFromAPI() async throws {
         let songs = try await apiService.fetchSongs()
         for songDataModel in songs {
-            try createSong(from: songDataModel)
+            try await createSong(from: songDataModel)
         }
     }
 
@@ -222,11 +238,13 @@ final class SongbookManager {
         }
 
         print("Database is empty, loading mock data...")
-        do {
-            try importSongsFromJSON()
-            print("Successfully loaded \(fetchAllSongs().count) songs from mock data")
-        } catch {
-            print("Error loading initial data: \(error)")
+        Task {
+            do {
+                try await importSongsFromJSON()
+                print("Successfully loaded \(fetchAllSongs().count) songs from mock data")
+            } catch {
+                print("Error loading initial data: \(error)")
+            }
         }
     }
 }
