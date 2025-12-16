@@ -169,23 +169,29 @@ final class SongbookManager {
 
     // MARK: - Delete Song
 
-    func deleteSong(_ song: Song) throws {
-        let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
-        fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
+    func deleteSong(_ song: Song) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            coreDataManager.persistentContainer.performBackgroundTask { context in
+                let fetchRequest: NSFetchRequest<SongEntity> = SongEntity.fetchRequest()
+                fetchRequest.predicate = NSPredicate(format: "id == %@", song.id as CVarArg)
 
-        do {
-            let results = try context.fetch(fetchRequest)
-            guard let songEntity = results.first else {
-                throw SongbookError.songNotFound
+                do {
+                    let results = try context.fetch(fetchRequest)
+                    guard let songEntity = results.first else {
+                        continuation.resume(throwing: SongbookError.songNotFound)
+                        return
+                    }
+
+                    context.delete(songEntity)
+                    try context.save()
+                    continuation.resume()
+                } catch let error as SongbookError {
+                    continuation.resume(throwing: error)
+                } catch {
+                    print("Error deleting song: \(error)")
+                    continuation.resume(throwing: SongbookError.failedToDelete)
+                }
             }
-
-            context.delete(songEntity)
-            try context.save()
-        } catch let error as SongbookError {
-            throw error
-        } catch {
-            print("Error deleting song: \(error)")
-            throw SongbookError.failedToDelete
         }
     }
 

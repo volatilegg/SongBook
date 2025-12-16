@@ -11,6 +11,9 @@ struct SongListContentView: View {
     @Environment(\.songbookManager) private var songbookManager
     @State private var songs: [Song] = []
     @State private var showingEditor = false
+    @State private var isDeleting = false
+    @State private var showError = false
+    @State private var errorMessage = ""
 
     var body: some View {
         List(songs) { song in
@@ -63,6 +66,12 @@ struct SongListContentView: View {
         .refreshable {
             loadSongs()
         }
+        .alert("Error", isPresented: $showError) {
+            Button("OK") {}
+        } message: {
+            Text(errorMessage)
+        }
+        .disabled(isDeleting)
     }
 
     private func loadSongs() {
@@ -70,11 +79,17 @@ struct SongListContentView: View {
     }
 
     private func deleteSong(_ song: Song) {
-        do {
-            try songbookManager.deleteSong(song)
-            loadSongs()
-        } catch {
-            print("Error deleting song: \(error)")
+        isDeleting = true
+        Task {
+            do {
+                try await songbookManager.deleteSong(song)
+                loadSongs()
+                isDeleting = false
+            } catch {
+                errorMessage = error.localizedDescription
+                showError = true
+                isDeleting = false
+            }
         }
     }
 }
